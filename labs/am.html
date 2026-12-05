@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>调幅 · 动手学信号与系统</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/icon.svg">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site">
+  <a class="brand" href="../">动手学信号与系统</a>
+  <nav aria-label="翻页"><a href="pole-zero.html">← 零极点</a><a href="../">回到目录</a></nav>
+</header>
+<main id="main">
+  <p class="eyebrow">实验 7 · 调制</p>
+  <h1>调幅：把声音“骑”在高频载波上</h1>
+  <p class="lede">声音只有几千赫兹，直接发射需要几十公里长的天线。调幅（AM）让一个高频载波的振幅跟着声音起伏，频谱就被整体搬到了载波附近。收音机只要把振幅的轮廓（包络）描下来，就拿回了声音。</p>
+
+  <section class="bench" aria-label="实验台">
+    <div class="controls">
+      <label for="m">调制深度 m <input id="m" type="range" min="0" max="1.6" step="0.02" value="0.6"> <output for="m"></output></label>
+      <label for="fc"><span>载波 f<sub>c</sub></span> <input id="fc" type="range" min="8" max="40" step="1" value="20"> <output for="fc"></output></label>
+      <label for="fm"><span>声音 f<sub>m</sub></span> <input id="fm" type="range" min="0.5" max="6" step="0.5" value="2"> <output for="fm"></output></label>
+      <label><input id="det" type="checkbox" checked> 显示包络检波的输出</label>
+    </div>
+    <div class="plots" style="grid-template-columns:1fr">
+      <figure>
+        <canvas id="time" role="img" aria-label="调幅信号的波形"></canvas>
+        <figcaption>时域，1 秒
+          <span class="key"><i style="background:var(--c1)"></i>已调信号</span>
+          <span class="key"><i style="background:var(--ghost)"></i>理想包络 1 + m·声音</span>
+          <span class="key"><i style="background:var(--c3)"></i>包络检波得到的</span>
+        </figcaption>
+      </figure>
+      <figure>
+        <canvas id="spec" role="img" aria-label="调幅信号的频谱"></canvas>
+        <figcaption>频谱（单边幅度）
+          <span class="key"><i style="background:var(--c2)"></i>原来的声音</span>
+          <span class="key"><i style="background:var(--c1)"></i>载波</span>
+          <span class="key"><i style="background:var(--c3)"></i>上下边带</span>
+        </figcaption>
+      </figure>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </section>
+
+  <h2>动手试试</h2>
+  <ol class="try">
+    <li>把 m 从 0 拉到 1：包络起伏越来越大，频谱上载波两边的边带也越来越高。m = 0 时只剩载波，什么声音也没带。</li>
+    <li>把 m 拉过 1：包络穿过了零线，波形“翻了个面”。检波器只认振幅大小，描出来的绿线在谷底被折了回去，声音失真。这叫过调制。</li>
+    <li>改变 f<sub>m</sub>：边带离载波的距离就是 f<sub>m</sub>。整个信号占用的带宽是 2f<sub>m</sub>，所以广播电台之间要隔开一定的频率。</li>
+    <li>看读数里的效率：即使 m = 1，也只有三分之一的功率在边带里，其余全花在不带信息的载波上。这是普通 AM 的代价，换来的是收音机里的检波器极其简单。</li>
+  </ol>
+
+  <h2>原理</h2>
+  <p>声音是 cos(2π<var>f<sub>m</sub></var><var>t</var>) 时，普通调幅信号为</p>
+  <p class="formula"><var>s</var>(<var>t</var>) = <var>A<sub>c</sub></var> [1 + <var>m</var> cos(2π<var>f<sub>m</sub></var><var>t</var>)] cos(2π<var>f<sub>c</sub></var><var>t</var>)</p>
+  <p>用积化和差展开：</p>
+  <p class="formula"><var>s</var>(<var>t</var>) = <var>A<sub>c</sub></var> cos(2π<var>f<sub>c</sub></var><var>t</var>) + (<var>mA<sub>c</sub></var>/2) cos(2π(<var>f<sub>c</sub></var> − <var>f<sub>m</sub></var>)<var>t</var>) + (<var>mA<sub>c</sub></var>/2) cos(2π(<var>f<sub>c</sub></var> + <var>f<sub>m</sub></var>)<var>t</var>)</p>
+  <p>这就是频谱上的三根线。乘以载波等于把频谱搬移 <var>f<sub>c</sub></var>，这是傅里叶变换“频移性质”最直接的应用。边带功率占总功率的比例为 <var>m</var>²/(2 + <var>m</var>²)。</p>
+
+  <h2>要点</h2>
+  <ul class="points">
+    <li>包络检波（二极管 + RC 低通）只在 0 ≤ <var>m</var> ≤ 1 时能无失真地还原声音。</li>
+    <li>中波 AM 广播的载波在 531–1602 kHz，声音带宽限制在几 kHz，本页为了看清楚，把频率缩到了几十赫兹。</li>
+    <li>去掉载波（DSB-SC）或再去掉一个边带（SSB）可以省功率、省带宽，代价是接收机要在本地恢复载波。</li>
+  </ul>
+
+  <nav class="pager" aria-label="翻页"><a href="pole-zero.html">← 实验 6 零极点</a><a href="../">回到目录</a></nav>
+</main>
+<footer>动手学信号与系统 · <a href="https://github.com/DU8866-nice/dive-into-signals">GitHub</a></footer>
+
+<script type="module">
+import { Plot, control } from "../assets/plot.js";
+import { amSignal, amLines, amEfficiency } from "../assets/dsp.js";
+
+const time = new Plot(document.getElementById("time"), { x: [0, 1], y: [-2.8, 2.8], xLabel: "t / s", yTicks: [-2, -1, 0, 1, 2] });
+const spec = new Plot(document.getElementById("spec"), { x: [0, 48], y: [0, 1.2], xLabel: "f / Hz", yTicks: [0, 0.5, 1] });
+
+const m = control("m", draw, (v) => v.toFixed(2));
+const fc = control("fc", draw, (v) => `${v} Hz`);
+const fm = control("fm", draw, (v) => `${v} Hz`);
+const det = control("det", draw, String);
+
+function draw() {
+  const p = { ac: 1, m: m(), fc: fc(), fm: fm() };
+  const env = (t) => 1 + p.m * Math.cos(2 * Math.PI * p.fm * t);
+  time.begin()
+    .fn(env, "--ghost", 1.6, [5, 4], 400)
+    .fn((t) => -env(t), "--ghost", 1.6, [5, 4], 400)
+    .fn((t) => amSignal(t, p), "--c1", 1.3, [], 3000);
+  if (det()) time.fn((t) => Math.abs(env(t)), "--c3", 2.6, [], 400);
+  time.end();
+
+  const lines = amLines(p);
+  spec.begin()
+    .band(lines[0].f, lines[2].f)
+    .stems([p.fm], [p.m > 0 ? 1 : 0], "--c2", 3.6)
+    .stems([lines[1].f], [lines[1].amp], "--c1", 4);
+  if (p.m > 0) spec.stems([lines[0].f, lines[2].f], [lines[0].amp, lines[2].amp], "--c3", 4);
+  spec.text(`带宽 2fm = ${2 * p.fm} Hz`, p.fc, 1.15, "--muted", "center", "top", 11)
+    .end();
+
+  const eff = amEfficiency(p.m) * 100;
+  let text = `边带功率只占总功率的 <b>${eff.toFixed(1)}%</b>，其余 ${(100 - eff).toFixed(1)}% 在载波上。边带在 <b>${lines[0].f} Hz</b> 和 <b>${lines[2].f} Hz</b>，各高 m/2 = ${(p.m / 2).toFixed(2)}。`;
+  if (p.m === 0) text = "m = 0：只有载波，没有搬运任何声音。";
+  else if (p.m > 1) text += ` <span class="warn">m = ${p.m.toFixed(2)} &gt; 1，过调制</span>：包络穿过零线，检波器在谷底把它折了回去，还原出的声音失真。`;
+  if (p.fc < 5 * p.fm) text += " 载波只比声音快几倍，包络已经不好看清了；实际广播里载波要快几百倍。";
+  document.getElementById("readout").innerHTML = text;
+  time.canvas.setAttribute("aria-label", `调幅信号，调制深度 ${p.m.toFixed(2)}，载波 ${p.fc} Hz，声音 ${p.fm} Hz${p.m > 1 ? "，过调制" : ""}`);
+  spec.canvas.setAttribute("aria-label", `频谱：载波 ${p.fc} Hz 幅度 1，边带 ${lines[0].f} Hz 和 ${lines[2].f} Hz 幅度 ${(p.m / 2).toFixed(2)}`);
+}
+time.draw = draw;
+spec.draw = draw;
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DFT 与频谱泄漏 · 动手学信号与系统</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/icon.svg">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site">
+  <a class="brand" href="../">动手学信号与系统</a>
+  <nav aria-label="翻页"><a href="sampling.html">← 采样与混叠</a><a href="pole-zero.html">零极点 →</a></nav>
+</header>
+<main id="main">
+  <p class="eyebrow">实验 5 · 离散频域</p>
+  <h1>DFT 与频谱泄漏：为什么 FFT 的峰会“漏”到旁边</h1>
+  <p class="lede">DFT 只看 N 个采样点，并默认这一段在无限重复。信号的周期数正好是整数时，频谱干干净净；不是整数时，首尾接不上，能量就漏到了整条频谱上，还可能把旁边的弱信号淹没。加窗就是为了治这个。</p>
+
+  <section class="bench" aria-label="实验台">
+    <div class="controls">
+      <label for="f1"><span>强信号 f<sub>1</sub></span> <input id="f1" type="range" min="1" max="30" step="0.1" value="8.5"> <output for="f1"></output></label>
+      <label for="f2"><span>弱信号 f<sub>2</sub></span> <input id="f2" type="range" min="1" max="30" step="0.1" value="14"> <output for="f2"></output></label>
+      <label for="a2"><span>弱信号幅度 A<sub>2</sub></span> <input id="a2" type="range" min="0" max="1" step="0.005" value="0.02"> <output for="a2"></output></label>
+      <label>点数 N
+        <select id="n"><option>32</option><option selected>64</option><option>128</option><option>256</option></select>
+      </label>
+      <label>窗函数
+        <select id="win"><option value="rect">矩形（不加窗）</option><option value="hann">Hann</option><option value="hamming">Hamming</option><option value="blackman">Blackman</option></select>
+      </label>
+      <label><input id="pad" type="checkbox"> 补零到 8N</label>
+      <label><input id="db" type="checkbox" checked> 分贝刻度</label>
+    </div>
+    <div class="plots" style="grid-template-columns:1fr">
+      <figure>
+        <canvas id="time" role="img" aria-label="加窗后的采样序列"></canvas>
+        <figcaption>时域：N 个采样点
+          <span class="key"><i style="background:var(--c1)"></i>加窗后的 x[n]·w[n]</span>
+          <span class="key"><i style="background:var(--ghost)"></i>窗函数 w[n]</span>
+        </figcaption>
+      </figure>
+      <figure>
+        <canvas id="spec" role="img" aria-label="幅度谱"></canvas>
+        <figcaption>幅度谱，横轴是“每个窗口里的周期数”，也就是频点编号 k
+          <span class="key"><i style="background:var(--c1)"></i>DFT 的 N/2 个频点</span>
+          <span class="key"><i style="background:var(--c2)"></i>补零后的细密采样</span>
+          <span class="key"><i style="background:var(--c3)"></i>真实的频率和幅度</span>
+        </figcaption>
+      </figure>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </section>
+
+  <h2>动手试试</h2>
+  <ol class="try">
+    <li>把 f<sub>1</sub> 调成整数，比如 8.0：强信号只占一根谱线，除了 14 处的弱信号，其余全在 −100 dB 以下。再调回 8.5：峰值掉了将近 4 dB，旁边全是泄漏。</li>
+    <li>保持 f<sub>1</sub> = 8.5，看 14 处幅度只有 0.02（−34 dB）的弱信号：矩形窗下它被泄漏淹没了。换成 Blackman 窗，它就冒出来了。</li>
+    <li>勾选“补零到 8N”：曲线变光滑了，但两个靠得很近的信号并不会因此分得更开。补零只是插值，想要更高的频率分辨率得采更多点（加大 N）。</li>
+    <li>把 f<sub>2</sub> 调到 9.5、A<sub>2</sub> 调到 0.5，再勾上补零：两个峰只隔一个频点。Blackman 主瓣最宽，最难把它们分开；矩形窗主瓣最窄，却泄漏最多。选窗就是在这两者之间取舍。</li>
+  </ol>
+
+  <h2>原理</h2>
+  <p class="formula"><var>X</var>[<var>k</var>] = Σ<sub><var>n</var>=0</sub><sup><var>N</var>−1</sup> <var>x</var>[<var>n</var>] <var>w</var>[<var>n</var>] e<sup>−<var>j</var>2π<var>kn</var>/<var>N</var></sup>，<var>k</var> = 0, 1, …, <var>N</var>−1</p>
+  <p>第 <var>k</var> 个频点对应“每 <var>N</var> 个采样里正好有 <var>k</var> 个周期”的正弦。采样率为 <var>f<sub>s</sub></var> 时，它的频率是 <var>k</var>·<var>f<sub>s</sub></var>/<var>N</var>，频点间隔 <var>f<sub>s</sub></var>/<var>N</var> 就是频率分辨率。</p>
+  <p>截取 <var>N</var> 个点等于乘上一个矩形窗；时域相乘对应频域卷积，所以每根谱线都被抹成了窗函数的频谱形状（主瓣加一串旁瓣）。旁瓣就是泄漏。Hann、Blackman 这些窗两端平滑地降到 0，旁瓣低得多，代价是主瓣更宽。</p>
+
+  <h2>要点</h2>
+  <ul class="points">
+    <li>频率正好落在频点上时没有泄漏，但实际信号几乎从来不会这么巧。</li>
+    <li>本页的幅度已经按窗的相干增益校正过，所以频点上的读数就是正弦的幅度。</li>
+    <li>补零让谱看起来更细，不增加分辨率；更长的采样时间才增加分辨率。</li>
+  </ul>
+
+  <nav class="pager" aria-label="翻页"><a href="sampling.html">← 实验 4 采样与混叠</a><a href="pole-zero.html">实验 6 零极点 →</a></nav>
+</main>
+<footer>动手学信号与系统 · <a href="https://github.com/DU8866-nice/dive-into-signals">GitHub</a></footer>
+
+<script type="module">
+import { Plot, control } from "../assets/plot.js";
+import { amplitudeSpectrum, windowFn, toDb } from "../assets/dsp.js";
+
+const WIN = { rect: "矩形窗", hann: "Hann 窗", hamming: "Hamming 窗", blackman: "Blackman 窗" };
+const time = new Plot(document.getElementById("time"), { x: [0, 64], y: [-1.4, 1.4], xLabel: "n" });
+const spec = new Plot(document.getElementById("spec"), { x: [0, 32], y: [-110, 5], xLabel: "k" });
+
+const f1 = control("f1", draw, (v) => v.toFixed(1));
+const f2 = control("f2", draw, (v) => v.toFixed(1));
+const a2 = control("a2", draw, (v) => `${v.toFixed(3)}（${toDb(v).toFixed(0)} dB）`);
+const nSel = control("n", draw);
+const win = control("win", draw);
+const pad = control("pad", draw, String);
+const db = control("db", draw, String);
+
+function draw() {
+  const N = parseInt(nSel(), 10), F1 = f1(), F2 = f2(), A2 = a2(), W = win(), dB = db();
+  const sig = (withWeak) => Array.from({ length: N }, (_, n) =>
+    Math.sin((2 * Math.PI * F1 * n) / N) + (withWeak ? A2 * Math.sin((2 * Math.PI * F2 * n) / N + 0.7) : 0));
+  const x = sig(true);
+  const w = windowFn(W, N);
+  const amp = amplitudeSpectrum(x, W);
+  const fine = pad() ? amplitudeSpectrum(x, W, N * 8) : null;
+  const scale = (v) => (dB ? toDb(v, -110) : v);
+
+  time.o.x = [0, N];
+  time.begin()
+    .line(w.map((_, n) => n), w, "--ghost", 1.4, [4, 3])
+    .line(w.map((_, n) => n), w.map((v) => -v), "--ghost", 1.4, [4, 3])
+    .stems(x.map((_, n) => n), x.map((v, n) => v * w[n]), "--c1", N > 128 ? 0 : 2.4)
+    .end();
+
+  spec.o.x = [0, N / 2];
+  spec.o.y = dB ? [-110, 8] : [0, 1.15];
+  spec.o.yTicks = dB ? [-100, -80, -60, -40, -20, 0] : null;
+  spec.o.xTicks = null;
+  spec.begin();
+  if (fine) spec.line(fine.map((_, k) => k / 8), fine.map(scale), "--c2", 1.4);
+  spec.stems(amp.map((_, k) => k), amp.map(scale), "--c1", N > 128 ? 1.6 : 2.6, dB ? -110 : 0);
+  for (const [f, a] of [[F1, 1], [F2, A2]]) {
+    if (a <= 0) continue;
+    spec.vline(f, "--c3", [3, 4], 1.2);
+    spec.dot(f, scale(a), "--c3", 4.5, true);
+  }
+  spec.end();
+
+  // 读数：扇贝损失，以及弱信号是否看得出来
+  const k1 = Math.round(F1), peak = Math.max(amp[Math.floor(F1)] ?? 0, amp[Math.ceil(F1)] ?? 0);
+  const loss = toDb(peak);
+  const onBin = Math.abs(F1 - k1) < 1e-9;
+  let text = onBin
+    ? `f<sub>1</sub> = ${F1.toFixed(1)} 正好落在频点上，读数 <b>${peak.toFixed(3)}</b>，没有泄漏。`
+    : `f<sub>1</sub> = ${F1.toFixed(1)} 落在两个频点之间，${WIN[W]}下最高频点只读到 <b>${peak.toFixed(3)}</b>（<b>${loss.toFixed(1)} dB</b>），其余能量漏到了别的频点。`;
+  if (A2 > 0 && Math.abs(F2 - F1) >= 1) {
+    const base = amplitudeSpectrum(sig(false), W);
+    const k2 = Math.round(F2);
+    const ratio = amp[k2] / Math.max(base[k2], 1e-12);
+    text += ratio > 2
+      ? ` 弱信号（${toDb(A2).toFixed(0)} dB）在第 ${k2} 个频点上比泄漏高 <b>${toDb(ratio).toFixed(0)} dB</b>，看得出来。`
+      : ` <span class="warn">弱信号（${toDb(A2).toFixed(0)} dB）被泄漏淹没了</span>：第 ${k2} 个频点上，有它和没它几乎一样。`;
+  }
+  document.getElementById("readout").innerHTML = text;
+  spec.canvas.setAttribute("aria-label", `${N} 点 DFT 幅度谱，${WIN[W]}，f1 = ${F1}，f2 = ${F2}`);
+}
+time.draw = draw;
+spec.draw = draw;
+draw();
+</script>
+</body>
+</html>

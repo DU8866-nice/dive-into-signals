@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动手学信号与系统 · 7 个能拖能玩的交互实验</title>
+<meta name="description" content="在浏览器里拖动滑块，亲眼看傅里叶级数、卷积、采样与混叠、频谱泄漏、零极点和调幅。免费、开源、不用安装。">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/icon.svg">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site">
+  <a class="brand" href="./">动手学信号与系统</a>
+  <nav aria-label="站点"><a href="labs/phasor.html">从实验 1 开始</a><a href="https://github.com/DU8866-nice/dive-into-signals">GitHub</a></nav>
+</header>
+<main id="main">
+  <section class="hero">
+    <p class="eyebrow">Dive into Signals · 开源 · 不用安装</p>
+    <h1>动手学信号与系统</h1>
+    <p class="lede">傅里叶、卷积、采样定理、零极点……这些公式背后其实都有一幅会动的图。这里有 7 个浏览器里的交互实验：拖动滑块，看信号和频谱一起变，再对照公式，弄明白它为什么是这样。</p>
+    <figure>
+      <canvas id="hero" role="img" aria-label="用越来越多的正弦波逼近方波"></canvas>
+      <figcaption id="hero-cap">方波 ≈ 前 1 个奇次谐波之和</figcaption>
+    </figure>
+    <p><button id="hero-play" type="button" aria-pressed="true">暂停动画</button></p>
+  </section>
+
+  <h2>实验目录</h2>
+  <ol class="cards">
+    <li class="card">
+      <span class="n">实验 1</span>
+      <h3><a href="labs/phasor.html">正弦与相量</a></h3>
+      <p>一根转动的箭头，投影就是正弦波。两根箭头相加，就是两个同频正弦相加。</p>
+      <div class="tags"><span>复指数</span><span>欧拉公式</span><span>相位</span></div>
+    </li>
+    <li class="card">
+      <span class="n">实验 2</span>
+      <h3><a href="labs/fourier.html">傅里叶级数</a></h3>
+      <p>一项项加上谐波，看方波、三角波、锯齿波怎么被拼出来，还有永远消不掉的吉布斯过冲。</p>
+      <div class="tags"><span>谐波</span><span>频谱</span><span>吉布斯现象</span></div>
+    </li>
+    <li class="card">
+      <span class="n">实验 3</span>
+      <h3><a href="labs/convolution.html">卷积</a></h3>
+      <p>把 h 翻过来、平移、相乘、求面积。拖动 t，一点点画出 y(t)。</p>
+      <div class="tags"><span>LTI 系统</span><span>冲激响应</span></div>
+    </li>
+    <li class="card">
+      <span class="n">实验 4</span>
+      <h3><a href="labs/sampling.html">采样与混叠</a></h3>
+      <p>采样率不够时，7 Hz 会变成 3 Hz。看采样点、sinc 重建和频谱上的镜像。</p>
+      <div class="tags"><span>奈奎斯特</span><span>混叠</span><span>sinc 插值</span></div>
+    </li>
+    <li class="card">
+      <span class="n">实验 5</span>
+      <h3><a href="labs/dft.html">DFT 与频谱泄漏</a></h3>
+      <p>周期数不是整数时，FFT 的峰会漏到整条频谱上。换个窗，把被淹没的弱信号找回来。</p>
+      <div class="tags"><span>FFT</span><span>加窗</span><span>补零</span></div>
+    </li>
+    <li class="card">
+      <span class="n">实验 6</span>
+      <h3><a href="labs/pole-zero.html">零极点与频率响应</a></h3>
+      <p>在 Z 平面上拖动零点和极点，实时看幅频响应、冲激响应和滤波效果。</p>
+      <div class="tags"><span>Z 变换</span><span>IIR / FIR</span><span>稳定性</span></div>
+    </li>
+    <li class="card">
+      <span class="n">实验 7</span>
+      <h3><a href="labs/am.html">调幅</a></h3>
+      <p>声音“骑”在载波上，频谱被搬到载波两侧。调过头会怎样？</p>
+      <div class="tags"><span>调制</span><span>边带</span><span>包络检波</span></div>
+    </li>
+  </ol>
+
+  <h2>和教材对照</h2>
+  <p>实验的顺序大致跟着奥本海姆《信号与系统》和国内常用的郑君里《信号与系统》走，可以边上课边玩：</p>
+  <ul class="points">
+    <li>连续与离散信号、复指数：实验 1</li>
+    <li>LTI 系统与卷积：实验 3</li>
+    <li>傅里叶级数与傅里叶变换：实验 2、实验 7（频移性质）</li>
+    <li>采样定理：实验 4</li>
+    <li>离散傅里叶变换（数字信号处理课）：实验 5</li>
+    <li>Z 变换与系统函数：实验 6</li>
+  </ul>
+
+  <h2>关于</h2>
+  <p>所有图都是在你的浏览器里实时算出来的，没有预先录好的动画，也不收集任何数据。数学部分放在一个独立的 <code>dsp.js</code> 里，并有单元测试检查结果（比如方波的吉布斯过冲约为 9%、矩形卷积矩形得到三角形）。发现错误或者想加新实验，欢迎到 <a href="https://github.com/DU8866-nice/dive-into-signals">GitHub</a> 提 issue 或 PR。</p>
+</main>
+<footer>动手学信号与系统 · MIT 许可证 · <a href="https://github.com/DU8866-nice/dive-into-signals">GitHub</a></footer>
+
+<script type="module">
+import { Plot, reducedMotion } from "./assets/plot.js";
+import { seriesValue, seriesTerms, waveValue } from "./assets/dsp.js";
+
+const plot = new Plot(document.getElementById("hero"), { x: [-0.25, 1.75], y: [-1.45, 1.45], yTicks: [-1, 0, 1], xTicks: [0, 0.5, 1, 1.5] });
+const cap = document.getElementById("hero-cap");
+const btn = document.getElementById("hero-play");
+const ORDER = [1, 3, 5, 7, 9, 11, 15, 21, 31, 45, 61];
+let step = 2, playing = !reducedMotion(), timer = null;
+
+function draw() {
+  const n = ORDER[step];
+  const terms = seriesTerms("square", n);
+  plot.begin()
+    .fn((t) => waveValue("square", t), "--ghost", 1.6, [], 1200)
+    .fn((t) => seriesValue(terms, t), "--c1", 2.4, [], 1200)
+    .end();
+  const odd = Math.ceil(n / 2);
+  cap.textContent = `方波 ≈ 前 ${odd} 个奇次谐波之和（最高到第 ${n} 次）`;
+}
+plot.draw = draw;
+
+function tick() { step = (step + 1) % ORDER.length; draw(); }
+function setPlaying(on) {
+  playing = on;
+  btn.setAttribute("aria-pressed", String(on));
+  btn.textContent = on ? "暂停动画" : "播放动画";
+  clearInterval(timer);
+  if (on) timer = setInterval(tick, 900);
+}
+btn.addEventListener("click", () => setPlaying(!playing));
+setPlaying(playing);
+draw();
+</script>
+</body>
+</html>

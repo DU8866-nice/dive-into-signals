@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>正弦与相量 · 动手学信号与系统</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/icon.svg">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site">
+  <a class="brand" href="../">动手学信号与系统</a>
+  <nav aria-label="翻页"><a href="../">← 目录</a><a href="fourier.html">傅里叶级数 →</a></nav>
+</header>
+<main id="main">
+  <p class="eyebrow">实验 1 · 起点</p>
+  <h1>正弦与相量：转动的箭头，投影出正弦波</h1>
+  <p class="lede">把正弦信号想成复平面上一根匀速转动的箭头：长度是幅度，转速是频率，起始角是初相。箭头尖在纵轴上的投影，就是你在示波器上看到的波形。</p>
+
+  <section class="bench" aria-label="实验台">
+    <div class="controls">
+      <button id="play" type="button" aria-pressed="true">暂停</button>
+      <label for="f">频率 f <input id="f" type="range" min="0.25" max="2" step="0.25" value="0.5"> <output for="f"></output></label>
+      <label for="a1">幅度 A₁ <input id="a1" type="range" min="0.2" max="1.5" step="0.1" value="1"> <output for="a1"></output></label>
+      <label for="p1">初相 φ₁ <input id="p1" type="range" min="-180" max="180" step="15" value="0"> <output for="p1"></output></label>
+      <label><input id="two" type="checkbox"> 叠加第二个同频正弦</label>
+      <label for="a2" class="second">幅度 A₂ <input id="a2" type="range" min="0.2" max="1.5" step="0.1" value="0.8"> <output for="a2"></output></label>
+      <label for="p2" class="second">初相 φ₂ <input id="p2" type="range" min="-180" max="180" step="15" value="90"> <output for="p2"></output></label>
+    </div>
+    <div class="plots">
+      <figure class="tall">
+        <canvas id="plane" role="img" aria-label="复平面上的相量"></canvas>
+        <figcaption>复平面：箭头以角速度 2πf 逆时针转
+          <span class="key"><i style="background:var(--c1)"></i>A₁</span>
+          <span class="key second"><i style="background:var(--c2)"></i>A₂</span>
+          <span class="key second"><i style="background:var(--c3)"></i>合成</span>
+        </figcaption>
+      </figure>
+      <figure class="tall">
+        <canvas id="time" role="img" aria-label="正弦波形"></canvas>
+        <figcaption>时域：箭头尖在纵轴上的投影随时间变化</figcaption>
+      </figure>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </section>
+
+  <h2>动手试试</h2>
+  <ol class="try">
+    <li>改初相 φ₁：箭头的起点转了，波形整体左右平移。相位就是“时间上的提前或推迟”。</li>
+    <li>勾选“叠加第二个同频正弦”，把 φ₂ 调到 90°。两个同频正弦相加还是同一频率的正弦，幅度和相位按箭头首尾相接来算。</li>
+    <li>让 A₂ = A₁、φ₂ − φ₁ = 180°：两根箭头正好抵消，合成信号是 0。这就是相消干涉，降噪耳机用的就是它。</li>
+  </ol>
+
+  <h2>原理</h2>
+  <p class="formula"><var>x</var>(<var>t</var>) = <var>A</var> sin(2π<var>ft</var> + φ) = Im{ <var>A</var>e<sup><var>j</var>φ</sup> · e<sup><var>j</var>2π<var>ft</var></sup> }</p>
+  <p>复数 <var>A</var>e<sup><var>j</var>φ</sup> 叫<strong>相量</strong>，它把幅度和相位装进一个数里；e<sup><var>j</var>2π<var>ft</var></sup> 负责让它转起来。同频信号相加，只需要把相量当成向量相加：</p>
+  <p class="formula"><var>A</var><sub>1</sub>e<sup><var>j</var>φ<sub>1</sub></sup> + <var>A</var><sub>2</sub>e<sup><var>j</var>φ<sub>2</sub></sup> = <var>A</var>e<sup><var>j</var>φ</sup></p>
+
+  <h2>要点</h2>
+  <ul class="points">
+    <li>频率相同的正弦，不管怎么相加，结果还是这个频率的正弦。这是交流电路可以用复数分析的原因。</li>
+    <li>频率不同就不行了：两根箭头转速不同，合成的长度会变，这就是“拍”，也是下一个实验傅里叶级数的起点。</li>
+  </ul>
+
+  <nav class="pager" aria-label="翻页"><a href="../">← 目录</a><a href="fourier.html">实验 2 傅里叶级数 →</a></nav>
+</main>
+<footer>动手学信号与系统 · <a href="https://github.com/DU8866-nice/dive-into-signals">GitHub</a></footer>
+
+<script type="module">
+import { Plot, control, reducedMotion } from "../assets/plot.js";
+
+const deg = (v) => `${v}°`;
+const plane = new Plot(document.getElementById("plane"), { x: [-2.2, 2.2], y: [-2.2, 2.2], square: true, xLabel: "实部", yLabel: "虚部", xTicks: [-2, -1, 0, 1, 2], yTicks: [-2, -1, 0, 1, 2] });
+const time = new Plot(document.getElementById("time"), { x: [0, 4], y: [-2.2, 2.2], xLabel: "t / s", yTicks: [-2, -1, 0, 1, 2] });
+
+const f = control("f", draw, (v) => `${v} Hz`);
+const a1 = control("a1", draw, (v) => v.toFixed(1));
+const p1 = control("p1", draw, deg);
+const two = control("two", draw, String);
+const a2 = control("a2", draw, (v) => v.toFixed(1));
+const p2 = control("p2", draw, deg);
+
+let t = 0, last = null, playing = !reducedMotion();
+const btn = document.getElementById("play");
+const setBtn = () => { btn.setAttribute("aria-pressed", String(playing)); btn.textContent = playing ? "暂停" : "播放"; };
+btn.addEventListener("click", () => { playing = !playing; last = null; setBtn(); if (playing) requestAnimationFrame(tick); });
+setBtn();
+
+const rad = (d) => (d * Math.PI) / 180;
+let lastReadout = "";
+function draw() {
+  const F = f(), A1 = a1(), P1 = rad(p1()), both = two(), A2 = a2(), P2 = rad(p2());
+  document.querySelectorAll(".second").forEach((el) => (el.hidden = !both));
+  const w = 2 * Math.PI * F;
+  const v1 = [A1 * Math.cos(w * t + P1), A1 * Math.sin(w * t + P1)];
+  const v2 = [A2 * Math.cos(w * t + P2), A2 * Math.sin(w * t + P2)];
+  const sum = [v1[0] + v2[0], v1[1] + v2[1]];
+  const R = Math.hypot(A1 * Math.cos(P1) + A2 * Math.cos(P2), A1 * Math.sin(P1) + A2 * Math.sin(P2));
+  const PH = Math.atan2(A1 * Math.sin(P1) + A2 * Math.sin(P2), A1 * Math.cos(P1) + A2 * Math.cos(P2));
+
+  plane.begin();
+  plane.fn((x) => (Math.abs(x) <= 1 ? Math.sqrt(1 - x * x) : NaN), "--axis", 1, [3, 4], 400);
+  plane.fn((x) => (Math.abs(x) <= 1 ? -Math.sqrt(1 - x * x) : NaN), "--axis", 1, [3, 4], 400);
+  plane.arrow(0, 0, v1[0], v1[1], "--c1");
+  if (both) {
+    plane.arrow(v1[0], v1[1], sum[0], sum[1], "--c2");
+    plane.arrow(0, 0, sum[0], sum[1], "--c3", 3);
+  }
+  const tip = both ? sum : v1;
+  plane.line([tip[0], 0], [tip[1], tip[1]], "--muted", 1, [3, 3]);
+  plane.dot(0, tip[1], both ? "--c3" : "--c1", 4.5);
+  plane.end();
+
+  const T = time.o.x[1];
+  const tc = t % T;
+  time.begin();
+  if (both) {
+    time.fn((x) => A1 * Math.sin(w * x + P1), "--c1", 1.2, [4, 3]);
+    time.fn((x) => A2 * Math.sin(w * x + P2), "--c2", 1.2, [4, 3]);
+    time.fn((x) => R * Math.sin(w * x + PH), "--c3", 2.6);
+  } else {
+    time.fn((x) => A1 * Math.sin(w * x + P1), "--c1", 2.6);
+  }
+  time.vline(tc, "--muted", [3, 3], 1);
+  time.dot(tc, tip[1], both ? "--c3" : "--c1", 4.5);
+  time.end();
+
+  const ro = document.getElementById("readout");
+  const d = (r) => `${Math.round((r * 180) / Math.PI)}°`;
+  const html = both
+    ? `合成：<b>${R.toFixed(2)}</b> sin(2π·${F}t ${PH >= 0 ? "+" : "−"} ${d(Math.abs(PH))})。频率不变，幅度和相位由两根箭头相加决定${R < 0.05 ? "：<span class=\"warn\">两路完全抵消</span>" : ""}。`
+    : `x(t) = <b>${A1.toFixed(1)}</b> sin(2π·${F}t ${P1 >= 0 ? "+" : "−"} ${d(Math.abs(P1))})，周期 <b>${(1 / F).toFixed(2)} s</b>。`;
+  if (html !== lastReadout) { ro.innerHTML = lastReadout = html; } // 动画每帧都会调用，只有内容变了才更新，避免读屏反复播报
+}
+plane.draw = draw;
+time.draw = draw;
+
+function tick(now) {
+  if (!playing) return;
+  if (last !== null) t += (now - last) / 1000;
+  last = now;
+  draw();
+  requestAnimationFrame(tick);
+}
+draw();
+if (playing) requestAnimationFrame(tick);
+</script>
+</body>
+</html>

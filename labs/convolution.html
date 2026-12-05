@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>卷积 · 动手学信号与系统</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/icon.svg">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site">
+  <a class="brand" href="../">动手学信号与系统</a>
+  <nav aria-label="翻页"><a href="fourier.html">← 傅里叶级数</a><a href="sampling.html">采样与混叠 →</a></nav>
+</header>
+<main id="main">
+  <p class="eyebrow">实验 3 · 时域</p>
+  <h1>卷积：翻转、平移、相乘、求面积</h1>
+  <p class="lede">线性时不变系统的输出，是输入和冲激响应的卷积。拖动时间 t：橙色的 h 被翻转后滑过蓝色的 x，两者重叠部分的面积（绿色）就是这一时刻的输出 y(t)。</p>
+
+  <section class="bench" aria-label="实验台">
+    <div class="controls">
+      <label>输入 x(t)
+        <select id="xs">
+          <option value="rect">矩形脉冲</option>
+          <option value="pulse2">两个短脉冲</option>
+          <option value="exp">指数衰减</option>
+          <option value="step">单位阶跃</option>
+          <option value="tri">三角</option>
+        </select>
+      </label>
+      <label>冲激响应 h(t)
+        <select id="hs">
+          <option value="rect">矩形（滑动平均）</option>
+          <option value="exp" selected>指数衰减（RC 电路）</option>
+          <option value="tri">三角</option>
+        </select>
+      </label>
+      <label for="t">时间 t <input id="t" type="range" min="-1" max="4.5" step="0.01" value="0.6"> <output for="t"></output></label>
+      <button id="play" type="button" aria-pressed="false">播放</button>
+    </div>
+    <div class="plots" style="grid-template-columns:1fr">
+      <figure>
+        <canvas id="slide" role="img" aria-label="翻转平移后的 h 与 x 的重叠"></canvas>
+        <figcaption>积分变量 τ 轴
+          <span class="key"><i style="background:var(--c1)"></i>x(τ)</span>
+          <span class="key"><i style="background:var(--c2)"></i>h(t − τ)：翻转后平移到 t</span>
+          <span class="key"><i style="background:var(--c3)"></i>x(τ)·h(t − τ)，面积 = y(t)</span>
+        </figcaption>
+      </figure>
+      <figure>
+        <canvas id="out" role="img" aria-label="输出 y(t)"></canvas>
+        <figcaption>输出
+          <span class="key"><i style="background:var(--c3)"></i>y(t) 已经算出的部分</span>
+          <span class="key"><i style="background:var(--ghost)"></i>完整的 y(t)</span>
+        </figcaption>
+      </figure>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </section>
+
+  <h2>动手试试</h2>
+  <ol class="try">
+    <li>输入和冲激响应都选矩形：输出是一个三角形。重叠面积先线性增大、再线性减小。</li>
+    <li>输入选单位阶跃，冲激响应选指数衰减：输出就是 RC 电路的充电曲线 (1 − e<sup>−2t</sup>)/2。</li>
+    <li>输入选两个短脉冲：每个脉冲各引出一份冲激响应，输出是两份的叠加。这就是线性。</li>
+    <li>注意输出总是在输入开始之后才出现：h(t) 在 t &lt; 0 时为 0，系统是因果的。</li>
+  </ol>
+
+  <h2>原理</h2>
+  <p class="formula"><var>y</var>(<var>t</var>) = (<var>x</var> * <var>h</var>)(<var>t</var>) = ∫<sub>−∞</sub><sup>∞</sup> <var>x</var>(τ) <var>h</var>(<var>t</var> − τ) dτ</p>
+  <p>读法：在每个时刻 <var>t</var>，把 <var>h</var> 翻转（τ → −τ）再平移 <var>t</var>，和 <var>x</var> 逐点相乘，求面积。输入里每一小段 <var>x</var>(τ)dτ 都在 τ 时刻“敲”系统一下，系统用 <var>h</var> 回应；输出是所有回应的叠加。</p>
+
+  <h2>要点</h2>
+  <ul class="points">
+    <li>知道了冲激响应 <var>h</var>(<var>t</var>)，就知道了线性时不变系统对任何输入的反应。</li>
+    <li>卷积可交换：<var>x</var> * <var>h</var> = <var>h</var> * <var>x</var>。翻转哪一个都行。</li>
+    <li>两个信号的宽度相加就是卷积结果的宽度：宽 1 的矩形卷宽 1 的矩形，得到宽 2 的三角形。</li>
+    <li>时域的卷积对应频域的乘积，这是后面所有滤波器的基础。</li>
+  </ul>
+
+  <nav class="pager" aria-label="翻页"><a href="fourier.html">← 实验 2 傅里叶级数</a><a href="sampling.html">实验 4 采样与混叠 →</a></nav>
+</main>
+<footer>动手学信号与系统 · <a href="https://github.com/DU8866-nice/dive-into-signals">GitHub</a></footer>
+
+<script type="module">
+import { Plot, control, reducedMotion } from "../assets/plot.js";
+import { shapes, convolveAt } from "../assets/dsp.js";
+
+const NAMES = { rect: "矩形", pulse2: "两个短脉冲", exp: "指数衰减", step: "单位阶跃", tri: "三角" };
+const slide = new Plot(document.getElementById("slide"), { x: [-1.5, 4.5], y: [-0.15, 1.25], xLabel: "τ" });
+const out = new Plot(document.getElementById("out"), { x: [-1, 4.5], y: [-0.1, 1.1], xLabel: "t" });
+
+let curve = null, key = "";
+const xs = control("xs", draw);
+const hs = control("hs", draw);
+const tt = control("t", draw, (v) => v.toFixed(2));
+
+function compute() {
+  const k = xs() + "|" + hs();
+  if (k === key) return;
+  key = k;
+  const x = shapes[xs()], h = shapes[hs()];
+  const ts = [], ys = [];
+  for (let t = -1; t <= 4.5 + 1e-9; t += 0.02) { ts.push(t); ys.push(convolveAt(x, h, t, -1.5, 6, 0.004)); }
+  curve = { ts, ys };
+  const peak = Math.max(...ys);
+  out.o.y = [-0.1, Math.max(1.1, peak * 1.15)];
+}
+
+function draw() {
+  compute();
+  const x = shapes[xs()], h = shapes[hs()], t = tt();
+  const tau = [], prod = [];
+  for (let u = slide.o.x[0]; u <= slide.o.x[1]; u += 0.005) { tau.push(u); prod.push(x(u) * h(t - u)); }
+  slide.begin()
+    .fill(tau, prod, "--c3-soft")
+    .fn((u) => x(u), "--c1", 2.4, [], 1200)
+    .fn((u) => h(t - u), "--c2", 2.4, [], 1200)
+    .vline(t, "--c2", [4, 4], 1.2)
+    .text(`τ = t = ${t.toFixed(2)}`, t > 3.2 ? t - 0.06 : t + 0.06, 1.18, "--c2", t > 3.2 ? "right" : "left", "top", 12)
+    .end();
+
+  const y = convolveAt(x, h, t, -1.5, 6, 0.002);
+  const upto = curve.ts.findIndex((v) => v > t);
+  const n = upto === -1 ? curve.ts.length : upto;
+  out.begin()
+    .line(curve.ts, curve.ys, "--ghost", 1.6, [5, 4])
+    .line(curve.ts.slice(0, n), curve.ys.slice(0, n), "--c3", 2.6)
+    .vline(t, "--c2", [4, 4], 1.2)
+    .dot(t, y, "--c3", 5)
+    .end();
+
+  document.getElementById("readout").innerHTML =
+    `${NAMES[xs()]} * ${NAMES[hs()]}：在 t = <b>${t.toFixed(2)}</b> 时，重叠部分面积 y(t) = <b>${y.toFixed(3)}</b>。`;
+  slide.canvas.setAttribute("aria-label", `x(τ) 为${NAMES[xs()]}，h(t−τ) 为翻转后平移到 ${t.toFixed(2)} 的${NAMES[hs()]}，重叠面积 ${y.toFixed(3)}`);
+  out.canvas.setAttribute("aria-label", `输出 y(t)，当前 t = ${t.toFixed(2)} 时 y = ${y.toFixed(3)}`);
+}
+slide.draw = draw;
+out.draw = draw;
+
+// 播放：t 从 −1 扫到 4.5
+const btn = document.getElementById("play"), slider = document.getElementById("t");
+let playing = false, last = null;
+btn.addEventListener("click", () => {
+  playing = !playing; last = null;
+  btn.setAttribute("aria-pressed", String(playing)); btn.textContent = playing ? "暂停" : "播放";
+  if (playing) requestAnimationFrame(tick);
+});
+function tick(now) {
+  if (!playing) return;
+  if (last !== null) {
+    let v = parseFloat(slider.value) + (now - last) / 1000 * (reducedMotion() ? 0.5 : 1);
+    if (v > 4.5) v = -1;
+    slider.value = v.toFixed(2);
+    slider.dispatchEvent(new Event("input"));
+  }
+  last = now;
+  requestAnimationFrame(tick);
+}
+draw();
+</script>
+</body>
+</html>

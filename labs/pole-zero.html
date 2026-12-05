@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>零极点与频率响应 · 动手学信号与系统</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/icon.svg">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site">
+  <a class="brand" href="../">动手学信号与系统</a>
+  <nav aria-label="翻页"><a href="dft.html">← DFT 与频谱泄漏</a><a href="am.html">调幅 →</a></nav>
+</header>
+<main id="main">
+  <p class="eyebrow">实验 6 · Z 变换与滤波器</p>
+  <h1>零极点：在 Z 平面上捏出一个滤波器</h1>
+  <p class="lede">数字滤波器的性格，全写在它的零点和极点的位置上。拖动 Z 平面上的 ×（极点）和 ○（零点）：靠近单位圆某处的极点会把那个频率抬起来，零点会把它压下去。右边的频率响应、冲激响应和滤波效果实时跟着变。</p>
+
+  <section class="bench" aria-label="实验台">
+    <div class="controls">
+      <label>预设
+        <select id="preset">
+          <option value="lowpass">一阶低通</option>
+          <option value="highpass">一阶高通</option>
+          <option value="resonator" selected>谐振（带通）</option>
+          <option value="notch">陷波</option>
+          <option value="average">4 点滑动平均（FIR）</option>
+        </select>
+      </label>
+      <button id="add-pole" type="button">添加极点</button>
+      <button id="add-zero" type="button">添加零点</button>
+      <button id="remove" type="button">删除选中的</button>
+    </div>
+    <div class="controls">
+      <label>选中
+        <select id="pick"></select>
+      </label>
+      <label for="r">半径 r <input id="r" type="range" min="0" max="1.3" step="0.01"> <output for="r"></output></label>
+      <label for="th">角度 θ <input id="th" type="range" min="0" max="180" step="1"> <output for="th"></output></label>
+    </div>
+    <div class="plots" style="grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))">
+      <figure class="tall">
+        <canvas id="plane" role="img" aria-label="Z 平面"></canvas>
+        <figcaption>Z 平面（可以拖动，复数会自动成对出现）
+          <span class="key"><i style="background:var(--c2)"></i>× 极点</span>
+          <span class="key"><i style="background:var(--c1)"></i>○ 零点</span>
+        </figcaption>
+      </figure>
+      <figure class="tall">
+        <canvas id="mag" role="img" aria-label="幅频响应"></canvas>
+        <figcaption><span>幅频响应 |H(e<sup>jω</sup>)|，最高点归一化为 0 dB</span>
+          <span class="key"><i style="background:var(--ghost)"></i>演示输入的两个频率</span>
+        </figcaption>
+      </figure>
+      <figure>
+        <canvas id="imp" role="img" aria-label="冲激响应"></canvas>
+        <figcaption>冲激响应 h[n]</figcaption>
+      </figure>
+      <figure>
+        <canvas id="demo" role="img" aria-label="滤波演示"></canvas>
+        <figcaption>滤波演示：慢正弦 + 快正弦
+          <span class="key"><i style="background:var(--ghost)"></i>输入</span>
+          <span class="key"><i style="background:var(--c3)"></i>输出</span>
+        </figcaption>
+      </figure>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </section>
+
+  <h2>动手试试</h2>
+  <ol class="try">
+    <li>默认的“谐振”把极点放在 ω = 0.6π，正好是演示输入里快正弦的频率：输出只剩快正弦，慢的被滤掉了。把极点的半径从 0.95 拖到 0.99，峰变得又高又尖，冲激响应振荡得更久。极点越靠近单位圆，系统越“有记性”。</li>
+    <li>把极点拖出单位圆（r &gt; 1）：冲激响应越来越大，系统不稳定了。</li>
+    <li>选“陷波”：零点正好在单位圆上的 ω = 0.6π，快正弦被完全挡住，慢正弦原样通过。去掉 50 Hz 工频干扰用的就是它。紧挨着零点的极点让凹口变窄，其他频率几乎不受影响。</li>
+    <li>选“4 点滑动平均”：只有零点、没有极点，冲激响应只有 4 个点，叫 FIR 滤波器，它永远稳定。</li>
+  </ol>
+
+  <h2>原理</h2>
+  <p>差分方程 <var>y</var>[<var>n</var>] = Σ <var>b<sub>k</sub></var> <var>x</var>[<var>n</var>−<var>k</var>] − Σ <var>a<sub>k</sub></var> <var>y</var>[<var>n</var>−<var>k</var>] 的系统函数是</p>
+  <p class="formula"><var>H</var>(<var>z</var>) = <var>g</var> · Π (1 − <var>z<sub>k</sub></var> <var>z</var><sup>−1</sup>) / Π (1 − <var>p<sub>k</sub></var> <var>z</var><sup>−1</sup>)</p>
+  <p>在单位圆上取 <var>z</var> = e<sup><var>j</var>ω</sup> 就得到频率响应。|<var>H</var>| 等于“到各零点的距离之积”除以“到各极点的距离之积”：沿着单位圆走，离极点近的地方幅度大，离零点近的地方幅度小。ω = 0 是直流，ω = π 是采样率的一半。</p>
+
+  <h2>要点</h2>
+  <ul class="points">
+    <li>所有极点都在单位圆内，系统才稳定。</li>
+    <li>系数是实数时，复数零极点一定成对共轭出现，所以频率响应关于 ω = 0 对称。</li>
+    <li>零点在单位圆上会让某个频率完全通不过；极点在单位圆附近会让某个频率被放大。</li>
+  </ul>
+
+  <nav class="pager" aria-label="翻页"><a href="dft.html">← 实验 5 DFT 与频谱泄漏</a><a href="am.html">实验 7 调幅 →</a></nav>
+</main>
+<footer>动手学信号与系统 · <a href="https://github.com/DU8866-nice/dive-into-signals">GitHub</a></footer>
+
+<script type="module">
+import { Plot, control } from "../assets/plot.js";
+import { cx, cabs, freqResponse, impulseResponse, coefficients, filter, isStable, toDb } from "../assets/dsp.js";
+
+const PI = Math.PI;
+const PRESETS = {
+  lowpass: [{ type: "pole", r: 0.8, th: 0 }, { type: "zero", r: 1, th: PI }],
+  highpass: [{ type: "pole", r: 0.8, th: PI }, { type: "zero", r: 1, th: 0 }],
+  resonator: [{ type: "pole", r: 0.95, th: 0.6 * PI }, { type: "zero", r: 1, th: 0 }, { type: "zero", r: 1, th: PI }],
+  notch: [{ type: "zero", r: 1, th: 0.6 * PI }, { type: "pole", r: 0.92, th: 0.6 * PI }],
+  average: [{ type: "zero", r: 1, th: 0.5 * PI }, { type: "zero", r: 1, th: PI }],
+};
+const F_SLOW = 0.03, F_FAST = 0.3; // 演示输入：每个采样的周期数
+let els = [], sel = 0;
+
+const plane = new Plot(document.getElementById("plane"), { x: [-1.5, 1.5], y: [-1.5, 1.5], square: true, xLabel: "Re z", yLabel: "Im z", xTicks: [-1, 0, 1], yTicks: [-1, 0, 1] });
+const mag = new Plot(document.getElementById("mag"), { x: [0, 1], y: [-60, 5], xLabel: "ω / π", yTicks: [-60, -40, -20, 0] });
+const imp = new Plot(document.getElementById("imp"), { x: [-0.5, 40.5], y: [-1, 1], xLabel: "n" });
+const demo = new Plot(document.getElementById("demo"), { x: [0, 120], y: [-2, 2], xLabel: "n" });
+
+const roots = (type) => els.filter((e) => e.type === type).flatMap(({ r, th }) =>
+  th < 1e-6 ? [cx(r)] : th > PI - 1e-6 ? [cx(-r)] : [cx(r * Math.cos(th), r * Math.sin(th)), cx(r * Math.cos(th), -r * Math.sin(th))]);
+
+const pick = document.getElementById("pick"), rIn = document.getElementById("r"), thIn = document.getElementById("th");
+const label = (e, i) => `${e.type === "pole" ? "极点" : "零点"} ${i + 1}`;
+function syncControls() {
+  pick.innerHTML = els.map((e, i) => `<option value="${i}">${label(e, i)}</option>`).join("");
+  pick.value = String(sel);
+  const e = els[sel];
+  rIn.disabled = thIn.disabled = !e;
+  if (e) { rIn.value = e.r; thIn.value = Math.round((e.th * 180) / PI); }
+  document.querySelector('output[for="r"]').textContent = e ? e.r.toFixed(2) : "–";
+  document.querySelector('output[for="th"]').textContent = e ? `${Math.round((e.th * 180) / PI)}°` : "–";
+}
+function load(name) { els = PRESETS[name].map((e) => ({ ...e })); sel = 0; syncControls(); draw(); }
+
+control("preset", () => load(document.getElementById("preset").value));
+pick.addEventListener("input", () => { sel = parseInt(pick.value, 10); syncControls(); draw(); });
+rIn.addEventListener("input", () => { if (els[sel]) { els[sel].r = parseFloat(rIn.value); syncControls(); draw(); } });
+thIn.addEventListener("input", () => { if (els[sel]) { els[sel].th = (parseFloat(thIn.value) * PI) / 180; syncControls(); draw(); } });
+document.getElementById("add-pole").addEventListener("click", () => { els.push({ type: "pole", r: 0.7, th: 0.5 * PI }); sel = els.length - 1; syncControls(); draw(); });
+document.getElementById("add-zero").addEventListener("click", () => { els.push({ type: "zero", r: 1, th: 0.5 * PI }); sel = els.length - 1; syncControls(); draw(); });
+document.getElementById("remove").addEventListener("click", () => { els.splice(sel, 1); sel = Math.max(0, sel - 1); syncControls(); draw(); });
+
+// 拖动：在画布上按住一个零点或极点（或它的共轭）拖
+let dragging = false;
+const canvas = plane.canvas;
+function hit(ev) {
+  const rect = canvas.getBoundingClientRect();
+  const px = ev.clientX - rect.left, py = ev.clientY - rect.top;
+  let best = -1, bestD = 16;
+  els.forEach((e, i) => {
+    for (const s of [1, -1]) {
+      const d = Math.hypot(plane.X(e.r * Math.cos(e.th)) - px, plane.Y(s * e.r * Math.sin(e.th)) - py);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+  });
+  return { best, x: plane.invX(px), y: plane.invY(py) };
+}
+canvas.addEventListener("pointerdown", (ev) => {
+  const h = hit(ev);
+  if (h.best >= 0) { sel = h.best; dragging = true; canvas.setPointerCapture(ev.pointerId); syncControls(); draw(); }
+});
+canvas.addEventListener("pointermove", (ev) => {
+  const h = hit(ev);
+  canvas.style.cursor = dragging ? "grabbing" : h.best >= 0 ? "grab" : "default";
+  if (!dragging) return;
+  const e = els[sel];
+  e.r = Math.min(1.3, Math.hypot(h.x, h.y));
+  e.th = Math.abs(Math.atan2(h.y, h.x));
+  if (e.th < 0.04) e.th = 0;
+  if (e.th > PI - 0.04) e.th = PI;
+  syncControls(); draw();
+});
+canvas.addEventListener("pointerup", () => { dragging = false; });
+
+function draw() {
+  const zs = roots("zero"), ps = roots("pole");
+  const stable = isStable(ps);
+  const W = Array.from({ length: 601 }, (_, i) => (i / 600) * PI);
+  const H1 = W.map((w) => cabs(freqResponse(zs, ps, 1, w)));
+  const peak = Math.max(...H1.filter(Number.isFinite), 1e-12);
+  const g = 1 / peak;
+
+  plane.begin();
+  plane.fn((x) => (Math.abs(x) <= 1 ? Math.sqrt(1 - x * x) : NaN), "--axis", 1.4, [], 600);
+  plane.fn((x) => (Math.abs(x) <= 1 ? -Math.sqrt(1 - x * x) : NaN), "--axis", 1.4, [], 600);
+  els.forEach((e, i) => {
+    const pts = e.th < 1e-6 || e.th > PI - 1e-6 ? [1] : [1, -1];
+    for (const s of pts) {
+      const x = e.r * Math.cos(e.th), y = s * e.r * Math.sin(e.th);
+      const color = e.type === "pole" ? "--c2" : "--c1";
+      if (i === sel) plane.dot(x, y, "--band", 13);
+      if (e.type === "zero") plane.dot(x, y, color, 6.5, true);
+      else { plane.line([x - 0.06, x + 0.06], [y - 0.06, y + 0.06], color, 2.6); plane.line([x - 0.06, x + 0.06], [y + 0.06, y - 0.06], color, 2.6); }
+    }
+  });
+  plane.end();
+
+  mag.begin().vline(2 * F_SLOW, "--ghost", [3, 4], 1.2).vline(2 * F_FAST, "--ghost", [3, 4], 1.2);
+  if (stable) mag.line(W.map((w) => w / PI), H1.map((v) => toDb(v * g, -80)), "--c1", 2.4);
+  else mag.text("极点在单位圆外：系统不稳定，频率响应没有意义", 0.5, -28, "--c2", "center", "middle", 14, 600);
+  mag.end();
+
+  const h = impulseResponse(zs, ps, stable ? g : 1, 41);
+  const hmax = Math.max(1e-9, ...h.map(Math.abs).filter(Number.isFinite));
+  imp.o.y = [-hmax * 1.15, hmax * 1.15];
+  imp.o.yTicks = null;
+  imp.begin().stems(h.map((_, n) => n), h, stable ? "--c4" : "--c2", 2.6).end();
+
+  const x = Array.from({ length: 121 }, (_, n) => Math.sin(2 * PI * F_SLOW * n) + 0.6 * Math.sin(2 * PI * F_FAST * n));
+  const { b, a } = coefficients(zs, ps, stable ? g : 1);
+  const y = filter(b, a, x);
+  const ymax = Math.max(2, ...y.map(Math.abs).filter(Number.isFinite));
+  demo.o.y = [-Math.min(ymax, 1e6) * 1.05, Math.min(ymax, 1e6) * 1.05];
+  demo.o.yTicks = null;
+  demo.begin().line(x.map((_, n) => n), x, "--ghost", 1.4).line(y.map((_, n) => n), y, "--c3", 2.2).end();
+
+  const at = (f) => toDb(cabs(freqResponse(zs, ps, g, 2 * PI * f)));
+  const maxR = ps.length ? Math.max(...ps.map(cabs)) : 0;
+  document.getElementById("readout").innerHTML = stable
+    ? `${ps.length ? `极点离原点最远 <b>${maxR.toFixed(2)}</b>，都在单位圆内，系统稳定。` : "没有极点（FIR），永远稳定。"} 慢正弦（ω = ${(2 * F_SLOW).toFixed(2)}π）通过后 <b>${at(F_SLOW).toFixed(1)} dB</b>，快正弦（ω = ${(2 * F_FAST).toFixed(1)}π）<b>${at(F_FAST).toFixed(1)} dB</b>。`
+    : `<span class="warn">有极点在单位圆外（|p| = ${maxR.toFixed(2)}），系统不稳定</span>：冲激响应越来越大，输出发散。`;
+  plane.canvas.setAttribute("aria-label", `Z 平面：${els.map((e, i) => `${label(e, i)} 半径 ${e.r.toFixed(2)} 角度 ${Math.round((e.th * 180) / PI)} 度`).join("，")}`);
+  mag.canvas.setAttribute("aria-label", stable ? `幅频响应，慢正弦 ${at(F_SLOW).toFixed(1)} dB，快正弦 ${at(F_FAST).toFixed(1)} dB` : "系统不稳定");
+}
+for (const p of [plane, mag, imp, demo]) p.draw = draw;
+load("resonator");
+</script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>采样与混叠 · 动手学信号与系统</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/icon.svg">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site">
+  <a class="brand" href="../">动手学信号与系统</a>
+  <nav aria-label="翻页"><a href="convolution.html">← 卷积</a><a href="dft.html">DFT 与频谱泄漏 →</a></nav>
+</header>
+<main id="main">
+  <p class="eyebrow">实验 4 · 从连续到离散</p>
+  <h1>采样与混叠：采得太慢，高频会冒充低频</h1>
+  <p class="lede">每隔 T<sub>s</sub> 秒记下一个值，连续信号就变成了一串数。只要采样率高于信号最高频率的两倍，这串数就能完整还原原信号；低于这个速度，高频信号会“伪装”成一个低频信号，而且事后再也分不出来。</p>
+
+  <section class="bench" aria-label="实验台">
+    <div class="controls">
+      <label for="f">信号频率 f <input id="f" type="range" min="0.5" max="30" step="0.5" value="7"> <output for="f"></output></label>
+      <label for="fs"><span>采样率 f<sub>s</sub></span> <input id="fs" type="range" min="4" max="40" step="1" value="10"> <output for="fs"></output></label>
+      <label><input id="rec" type="checkbox" checked> 显示从采样点重建的信号</label>
+    </div>
+    <div class="plots" style="grid-template-columns:1fr">
+      <figure>
+        <canvas id="time" role="img" aria-label="时域：原信号与采样点"></canvas>
+        <figcaption>时域，1 秒
+          <span class="key"><i style="background:var(--c1)"></i>原信号</span>
+          <span class="key"><i style="background:var(--c2)"></i>采样点</span>
+          <span class="key"><i style="background:var(--c3)"></i>从采样点重建（sinc 插值）</span>
+        </figcaption>
+      </figure>
+      <figure>
+        <canvas id="spec" role="img" aria-label="频谱：原频率、镜像与混叠"></canvas>
+        <figcaption>频谱
+          <span class="key"><i style="background:var(--c1)"></i>原信号 f</span>
+          <span class="key"><i style="background:var(--c2)"></i><span>采样产生的镜像 |k·f<sub>s</sub> ± f|</span></span>
+          <span class="key"><i style="background:var(--c3)"></i>重建时看到的频率</span>
+          <span class="key"><i style="background:var(--band);outline:1px solid var(--axis)"></i><span>0 到 f<sub>s</sub>/2</span></span>
+        </figcaption>
+      </figure>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </section>
+
+  <h2>动手试试</h2>
+  <ol class="try">
+    <li>默认 f = 7 Hz、f<sub>s</sub> = 10 Hz：采样点和一个 3 Hz 的正弦完全吻合。你只拿到这些点，根本无法知道原来是 7 Hz。</li>
+    <li>把 f<sub>s</sub> 拉到 15 Hz 以上：重建的绿线和蓝线重合了。采样率超过 2f，信息就没有丢。</li>
+    <li>让 f 等于 f<sub>s</sub>（例如都是 10 Hz）：每次都在同一个相位上采样，采到的是一条直线，看起来像 0 Hz。电影里车轮倒转、日光灯下风扇像不动，都是这个原理。</li>
+    <li>看频谱：采样会在 f<sub>s</sub> 的整数倍两侧复制出原频率。只要有一份复制品落进 0 到 f<sub>s</sub>/2 的阴影区，它就是重建出来的频率。</li>
+  </ol>
+
+  <h2>原理</h2>
+  <p>采样定理（奈奎斯特–香农）：最高频率为 <var>f</var><sub>max</sub> 的信号，当 <var>f<sub>s</sub></var> &gt; 2<var>f</var><sub>max</sub> 时，可以由采样值完整重建：</p>
+  <p class="formula"><var>x</var>(<var>t</var>) = Σ<sub><var>n</var></sub> <var>x</var>(<var>nT<sub>s</sub></var>) · sinc((<var>t</var> − <var>nT<sub>s</sub></var>)/<var>T<sub>s</sub></var>)</p>
+  <p>采样不满足这个条件时，频率 <var>f</var> 的正弦被采样后，看起来像频率为</p>
+  <p class="formula"><var>f</var><sub>alias</sub> = | <var>f</var> − <var>f<sub>s</sub></var> · round(<var>f</var>/<var>f<sub>s</sub></var>) |</p>
+  <p>的正弦。它总在 0 到 <var>f<sub>s</sub></var>/2 之间。</p>
+
+  <h2>要点</h2>
+  <ul class="points">
+    <li>混叠在采样那一刻就发生了，事后无法修复。所以 ADC 前面一定有一个<strong>抗混叠低通滤波器</strong>，先把高于 <var>f<sub>s</sub></var>/2 的成分滤掉。</li>
+    <li>CD 用 44.1 kHz 采样，就是为了覆盖人耳约 20 kHz 的上限，并给抗混叠滤波器留出过渡带。</li>
+    <li><var>f</var> 恰好等于 <var>f<sub>s</sub></var>/2 是临界情况：采到的值取决于相位，可能全是 0。定理要求严格大于。</li>
+  </ul>
+
+  <nav class="pager" aria-label="翻页"><a href="convolution.html">← 实验 3 卷积</a><a href="dft.html">实验 5 DFT 与频谱泄漏 →</a></nav>
+</main>
+<footer>动手学信号与系统 · <a href="https://github.com/DU8866-nice/dive-into-signals">GitHub</a></footer>
+
+<script type="module">
+import { Plot, control } from "../assets/plot.js";
+import { aliasFrequency, sincReconstruct } from "../assets/dsp.js";
+
+const PHASE = Math.PI / 5;
+const time = new Plot(document.getElementById("time"), { x: [0, 1], y: [-1.4, 1.4], xLabel: "t / s" });
+const spec = new Plot(document.getElementById("spec"), { x: [0, 62], y: [0, 1.25], xLabel: "f / Hz", yTicks: [0, 0.5, 1] });
+
+const f = control("f", draw, (v) => `${v} Hz`);
+const fs = control("fs", draw, (v) => `${v} Hz`);
+const rec = control("rec", draw, String);
+
+function draw() {
+  const F = f(), FS = fs(), Ts = 1 / FS;
+  const x = (t) => Math.sin(2 * Math.PI * F * t + PHASE);
+  // 多取一段采样点，让 sinc 插值在画面内足够准
+  const n0 = Math.floor(-6 * FS), n1 = Math.ceil(7 * FS);
+  const samples = [];
+  for (let n = n0; n <= n1; n++) samples.push(x(n * Ts));
+  const shown = [], shownT = [];
+  for (let n = 0; n * Ts <= 1 + 1e-9; n++) { shownT.push(n * Ts); shown.push(x(n * Ts)); }
+
+  time.begin().fn(x, "--c1", F > 15 ? 1.2 : 2, [], 1500);
+  if (rec()) time.fn((t) => sincReconstruct(samples, Ts, t, n0), "--c3", 2.4, [], 500);
+  time.stems(shownT, shown, "--c2", 3.6).end();
+
+  const fa = aliasFrequency(F, FS);
+  spec.begin().band(0, FS / 2).vline(FS / 2, "--axis", [4, 4], 1).text("fs/2", FS / 2, 1.22, "--muted", "center", "top", 11);
+  const imgs = [];
+  for (let k = 1; k <= 8; k++) for (const s of [-1, 1]) { const v = Math.abs(k * FS + s * F); if (v <= 62 && Math.abs(v - F) > 1e-9) imgs.push(v); }
+  spec.stems(imgs, imgs.map(() => 0.6), "--c2", 2.6);
+  for (let k = 1; k * FS <= 62; k++) spec.vline(k * FS, "--grid", [], 1);
+  spec.stems([F], [1], "--c1", 4);
+  spec.stems([fa], [0.85], "--c3", 4).end();
+
+  const ro = document.getElementById("readout");
+  let text;
+  if (Math.abs(2 * F - FS) < 1e-9) text = `f<sub>s</sub> 正好等于 2f = <b>${FS} Hz</b>：临界情况，采样值取决于采样时刻的相位，定理要求 f<sub>s</sub> 严格大于 2f。`;
+  else if (FS > 2 * F) text = `f<sub>s</sub> = <b>${FS} Hz</b> &gt; 2f = <b>${2 * F} Hz</b>，满足采样定理：从采样点重建出的就是原来的 ${F} Hz 信号。`;
+  else text = `f<sub>s</sub> = <b>${FS} Hz</b> &lt; 2f = <b>${2 * F} Hz</b>，<span class="warn">发生混叠</span>：这些采样点和一个 <b>${+fa.toFixed(2)} Hz</b> 的正弦完全一样，重建出来的也是 ${+fa.toFixed(2)} Hz。`;
+  ro.innerHTML = text;
+  time.canvas.setAttribute("aria-label", `${F} Hz 正弦以 ${FS} Hz 采样，重建得到 ${+fa.toFixed(2)} Hz`);
+  spec.canvas.setAttribute("aria-label", `频谱：原频率 ${F} Hz，重建频率 ${+fa.toFixed(2)} Hz，折叠频率 ${FS / 2} Hz`);
+}
+time.draw = draw;
+spec.draw = draw;
+draw();
+</script>
+</body>
+</html>
